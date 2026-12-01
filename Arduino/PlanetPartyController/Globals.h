@@ -10,6 +10,9 @@
 #define BOARD_ID_1 3
 #define BOARD_ID_2 4
 
+// Bump to make macOS treat every board as new (e.g. after renaming).
+#define USB_SERIAL_VERSION "1"
+
 #define PARTY_PURPLE CRGB(127, 0, 255)
 #define PARTY_WHITE CRGB(192, 96, 255)
 #define PARTY_DIM (PARTY_WHITE.scale8(16))

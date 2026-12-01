@@ -2,6 +2,45 @@
 
 void setup()
 {
+  // Board select. Read first so USB can be named after the board.
+  {
+    pinMode(BOARD_ID_0, INPUT_PULLUP);
+    pinMode(BOARD_ID_1, INPUT_PULLUP);
+    pinMode(BOARD_ID_2, INPUT_PULLUP);
+
+    int boardId0 = (digitalRead(BOARD_ID_0) == LOW) ? 1 : 0;
+    int boardId1 = (digitalRead(BOARD_ID_1) == LOW) ? 1 : 0;
+    int boardId2 = (digitalRead(BOARD_ID_2) == LOW) ? 1 : 0;
+
+    boardId = (boardId2 << 2) | (boardId1 << 1) | boardId0;
+  }
+  // USB name and serial, unique per board.
+  // Names must start with "Pico" (the app filters on it).
+  // Serials carry USB_SERIAL_VERSION so macOS doesn't reuse cached entries.
+  switch (boardId)
+  {
+  case 0:
+    TinyUSBDevice.setProductDescriptor("Pico Center");
+    TinyUSBDevice.setSerialDescriptor("PP-CENTER-" USB_SERIAL_VERSION);
+    break;
+  case 1:
+    TinyUSBDevice.setProductDescriptor("Pico Pegs");
+    TinyUSBDevice.setSerialDescriptor("PP-PEGS-" USB_SERIAL_VERSION);
+    break;
+  case 4:
+    TinyUSBDevice.setProductDescriptor("Pico Lever A");
+    TinyUSBDevice.setSerialDescriptor("PP-LEVER-A-" USB_SERIAL_VERSION);
+    break;
+  case 5:
+    TinyUSBDevice.setProductDescriptor("Pico Lever B");
+    TinyUSBDevice.setSerialDescriptor("PP-LEVER-B-" USB_SERIAL_VERSION);
+    break;
+  case 6:
+    TinyUSBDevice.setProductDescriptor("Pico Lever C");
+    TinyUSBDevice.setSerialDescriptor("PP-LEVER-C-" USB_SERIAL_VERSION);
+    break;
+  }
+
   // Initialize USB.
   {
     if (!TinyUSBDevice.isInitialized())
@@ -54,19 +93,6 @@ void setup()
     FastLED.addLeds<WS2812B, LED_DATA_PIN, GRB>(leds, LED_COUNT)
         .setCorrection(TypicalLEDStrip);
     FastLED.setBrightness(208);
-  }
-
-  // Board select.
-  {
-    pinMode(BOARD_ID_0, INPUT_PULLUP);
-    pinMode(BOARD_ID_1, INPUT_PULLUP);
-    pinMode(BOARD_ID_2, INPUT_PULLUP);
-
-    int boardId0 = (digitalRead(BOARD_ID_0) == LOW) ? 1 : 0;
-    int boardId1 = (digitalRead(BOARD_ID_1) == LOW) ? 1 : 0;
-    int boardId2 = (digitalRead(BOARD_ID_2) == LOW) ? 1 : 0;
-
-    boardId = (boardId2 << 2) | (boardId1 << 1) | boardId0;
   }
 
   // Board setup.
