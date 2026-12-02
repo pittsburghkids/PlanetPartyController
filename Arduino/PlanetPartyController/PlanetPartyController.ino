@@ -1,7 +1,17 @@
 #include "Globals.h"
+#include "device/usbd_pvt.h"
+
+// MIDI IN endpoint (board to host). CDC takes 0x81/0x82/0x01, then MIDI IN is allocated.
+// Changes only if a USB interface is added before MIDI.
+#define MIDI_IN_EP 0x83
+
+uint8_t resetReason = 0;
 
 void setup()
 {
+  // Read before the watchdog starts; enabling it makes a later read unreliable.
+  resetReason = rp2040.getResetReason();
+
   // Board select. Read first so USB can be named after the board.
   {
     pinMode(BOARD_ID_0, INPUT_PULLUP);
@@ -108,14 +118,33 @@ void setup()
     setupLever();
     break;
   }
+
+  // Watchdog. Reboots the board if USB stops taking our MIDI data (see loop).
+  rp2040.wdt_begin(5000);
 }
 
 void loop()
 {
+  // Feed the watchdog only while USB is taking our MIDI data.
+  // A stuck board reboots, which the host sees as a replug.
+  if (TinyUSBDevice.mounted() && !usbd_edpt_busy(0, MIDI_IN_EP) && !usbd_edpt_stalled(0, MIDI_IN_EP))
+  {
+    rp2040.wdt_reset();
+  }
+
   // Wait for USB.
   if (!TinyUSBDevice.mounted())
   {
     return;
+  }
+
+  // Heartbeat. Channel pressure once a second; value is the last reset reason (4 = watchdog).
+  // Also keeps data flowing so an idle stuck board is caught.
+  static unsigned long lastHeartbeat = 0;
+  if (millis() - lastHeartbeat >= 1000)
+  {
+    lastHeartbeat = millis();
+    MIDI.sendAfterTouch(resetReason, boardId + 1);
   }
 
   // Update buttons.
